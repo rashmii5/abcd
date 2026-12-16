@@ -142,4 +142,128 @@ git add .
 git commit -m "Test GitHub webhook"
 git push origin main
 
+<h2>selenium</h2>
+Step 1: Open Eclipse and create a Maven project
+1. Open Eclipse IDE.
+2. Click File.
+3. Select New → Maven Project.
+4. Click Next.
+5. If you see the option Create a simple project (skip archetype selection), leave it unchecked.
+6. Click Next.
+You should now see the Archetype selection screen.
+Step 2: Select Maven Archetype
+In the search/filter box, type:
+
+maven-archetype-quickstart
+
+Select:
+
+org.apache.maven.archetypes : maven-archetype-quickstart
+
+Click Next.
+
+This creates a basic Java Maven project structure for us.
+Step 3: Enter project details
+Enter the following:
+Field	Value
+Group Id	com.selenium
+Artifact Id	SeleniumTest
+Version	Leave default
+Package	com.selenium
+Click Finish.
+
+Step 5: Add Selenium dependency
+Now we need to add Selenium to our Maven project.
+1. Expand your project in Eclipse.
+2. Find pom.xml.
+3. Double-click it.
+4. Open the pom.xml tab (not Overview).
+You will see XML code.
+
+Find the dependencies section. If it doesn't exist, add it before the closing </project> tag.
+
+Add this dependency:
+
+<dependency>
+    <groupId>org.seleniumhq.selenium</groupId>
+    <artifactId>selenium-java</artifactId>
+    <version>4.27.0</version>
+</dependency>
+
+Step 6: Create the Java class
+According to your notes:
+1. Expand src/test/java.
+2. Right-click it.
+3. Select New → Class.
+4. Enter the class name:
+Info
+
+5. Click Finish.
+
+
+import java.time.Duration;
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.support.ui.WebDriverWait;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+
+public class Info {
+
+    public static void main(String[] args) throws Exception {
+
+        String username = "YOUR_USERNAME";
+        String password = "YOUR_PASSWORD";
+
+        String expectedTitle = "IONERP";
+
+        WebDriver driver = new ChromeDriver();
+
+        try {
+            driver.manage().window().maximize();
+
+            driver.get("http://vvce.ion-education.in/login");
+
+            WebDriverWait wait =
+                new WebDriverWait(driver, Duration.ofSeconds(10));
+
+            wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.id("username")
+            )).sendKeys(username);
+
+            driver.findElement(By.id("password"))
+                  .sendKeys(password);
+
+            driver.findElement(By.xpath(
+                "//button[@type='submit' and normalize-space()='Sign In']"
+            )).click();
+
+            Thread.sleep(3000);
+
+            String actualTitle = driver.getTitle();
+
+            boolean isPass =
+                expectedTitle.equals(actualTitle);
+
+            System.out.println(
+                "Result: " + (isPass ? "PASS" : "FAIL")
+            );
+
+            System.out.println("Actual Title: " + actualTitle);
+
+            if (!isPass) {
+                throw new AssertionError(
+                    "Expected: " + expectedTitle +
+                    ", Actual: " + actualTitle
+                );
+            }
+
+        } finally {
+            driver.quit();
+        }
+    }
+}
+
+
+
 
