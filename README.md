@@ -201,6 +201,9 @@ Info
 5. Click Finish.
 
 
+package com.selenium.SeleniumTest;
+
+
 import java.time.Duration;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
@@ -212,8 +215,8 @@ public class Info {
 
     public static void main(String[] args) throws Exception {
 
-        String username = "YOUR_USERNAME";
-        String password = "YOUR_PASSWORD";
+        String username = "871393115623";
+        String password = "Rashmi0556";
 
         String expectedTitle = "IONERP";
 
@@ -263,6 +266,8 @@ public class Info {
         }
     }
 }
+
+
 
 
 
