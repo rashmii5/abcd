@@ -267,6 +267,404 @@ public class Info {
     }
 }
 
+<h2>docker image:</h2>
+
+Step 1: Create a local Docker registry
+CMD – Windows
+First, make sure Docker Desktop is running.
+
+Open Command Prompt (CMD) and execute:
+docker run -d -p 5000:5000 --restart=always --name local-registry registry:2
+docker ps
+docker build -t localhost:5000/student-demo-app:6 .
+docker tag localhost:5000/student-demo-app:6 localhost:5000/student-demo-app:latest
+docker push localhost:5000/student-demo-app:6
+docker push localhost:5000/student-demo-app:latest
+
+Now verify:
+docker ps
+You should see a container named local-registry with port 5000.
+
+Step 2: Create a GitHub repository
+1. Open GitHub.
+2. Click New repository.
+3. Repository name: docker-pipeline
+4. Set visibility to Public.
+5. Don't add README or any other files.
+6. Click Create repository.
+Now create two files inside your repository.
+
+File 1: app.py
+from flask import Flaskimport osapp = Flask(__name__)@app.route("/")def hello():    version = os.getenv("APP_VERSION", "v1.0")    return f"<h1>Hello Students! Running container build: {version}</h1>"if __name__ == "__main__":    app.run(host="0.0.0.0", port=5000)
+File 2: Dockerfile
+FROM python:3.11-slim
+WORKDIR /app
+RUN pip install --no-cache-dir flask
+COPY app.py .
+EXPOSE 5000
+CMD ["python", "app.py"]
+Commit both files to the main branch.
+
+dockerfile:
+FROM python:3.11-slim
+WORKDIR /app
+RUN pip install --no-cache-dir flask
+COPY app.py .
+EXPOSE 5000
+CMD ["python", "app.py"]
+
+open: http://localhost:8080
+create jenkinsfile
+paste this:
+
+pipeline {
+    agent any
+
+    environment {
+        REGISTRY = 'localhost:5000'
+        IMAGE_NAME = 'student-demo-app'
+        PYTHON = 'C:\\Users\\nayak\\AppData\\Local\\Programs\\Python\\Python314\\python.exe'
+        DOCKER = 'C:\\Users\\nayak\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
+    }
+
+    stages {
+        stage('Checkout Code') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Application Build & Test') {
+            steps {
+                echo 'Verifying Python syntax...'
+                bat '"%PYTHON%" -m py_compile app.py'
+            }
+        }
+
+        stage('Build & Tag Docker Image') {
+            steps {
+                echo 'Building Docker image...'
+                bat '"%DOCKER%" build -t %REGISTRY%/%IMAGE_NAME%:%BUILD_NUMBER% -t %REGISTRY%/%IMAGE_NAME%:latest .'
+            }
+        }
+
+        stage('Push Image to Registry') {
+            steps {
+                echo 'Pushing versioned image...'
+                bat '"%DOCKER%" push %REGISTRY%/%IMAGE_NAME%:%BUILD_NUMBER%'
+                bat '"%DOCKER%" push %REGISTRY%/%IMAGE_NAME%:latest'
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Pipeline completed successfully!'
+        }
+    }
+}
+(in environment change the paths of python and docker to their actual path in the system) - where python and where docker in "cmd"
+
+Step 4: Create a Jenkins Pipeline Job
+Jenkins
+1. Open Jenkins
+
+Go to:
+
+http://localhost:8080
+
+2. Create a new job
+1. Click New Item.
+2. Enter item name: Docker-Image-Pipeline
+3. Select Pipeline.
+4. Click OK.
+3. Configure the pipeline
+
+Scroll down to the Pipeline section.
+
+Set these options:
+Setting	Value
+Definition-	Pipeline script from SCM
+SCM-	Git
+Repository URL-	Your GitHub repository URL
+Branch Specifier-	*/main
+Script Path-	Jenkinsfile
+For Repository URL, paste your GitHub URL
+4. Save
+
+Step 5: Run the Jenkins Pipeline
+1. Open Jenkins dashboard.
+2. Click Docker-Image-Pipeline.
+3. On the left side, click Build Now
+Step 14: Run the pipeline
+
+tep 15: Verify Docker images
+Now open Windows CMD and execute:
+
+1. Check generated images
+docker images
+curl http://localhost:5000/v2/_catalog
+curl http://localhost:5000/v2/student-demo-app/tags/list
+
+<h2>restapi</h2>
+
+Open Docker Desktop
+
+Open VS Code or PowerShell.
+Step 1: Create the project folder
+Open CMD and execute:
+mkdir lab-json
+cd lab-json
+Step 2: Create the application file
+Execute:
+notepad server.js
+
+
+const express = require("express");
+
+const app = express();
+app.use(express.json());
+
+let posts = [
+    {
+        id: 1,
+        title: "Welcome",
+        body: "Seed record created when container starts",
+        userId: 1
+    }
+];
+
+app.get("/posts", (req, res) => {
+    res.json(posts);
+});
+
+app.post("/posts", (req, res) => {
+    const post = {
+        id: posts.length ? Math.max(...posts.map(p => p.id)) + 1 : 1,
+        ...req.body
+    };
+
+    posts.push(post);
+    res.status(201).json(post);
+});
+
+app.get("/posts/:id", (req, res) => {
+    const post = posts.find(p => p.id == req.params.id);
+
+    if (!post) return res.status(404).json({ message: "Post not found" });
+
+    res.json(post);
+});
+
+app.put("/posts/:id", (req, res) => {
+    const index = posts.findIndex(p => p.id == req.params.id);
+
+    if (index === -1) {
+        return res.status(404).json({ message: "Post not found" });
+    }
+
+    posts[index] = { ...posts[index], ...req.body };
+    res.json(posts[index]);
+});
+
+app.delete("/posts/:id", (req, res) => {
+    const index = posts.findIndex(p => p.id == req.params.id);
+
+    if (index === -1) {
+        return res.status(404).json({ message: "Post not found" });
+    }
+
+    posts.splice(index, 1);
+    res.status(200).json({ message: "Post deleted successfully" });
+});
+
+app.listen(3000, "0.0.0.0", () => {
+    console.log("REST API running on port 3000");
+});
+
+Step 3: Create the Dockerfile
+notepad Dockerfile
+
+FROM node:20-alpine
+
+WORKDIR /app
+
+COPY package*.json ./
+
+RUN npm install
+
+COPY server.js .
+
+EXPOSE 3000
+
+CMD ["node", "server.js"]
+
+Step 4: Create package.json
+
+{
+  "name": "lab-json",
+  "version": "1.0.0",
+  "description": "REST API experiment",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "4.21.2"
+  }
+}
+Step 5: Build your own Docker image
+In CMD, make sure you're inside the lab-json folder.
+
+Run:
+docker build -t lab-json:1.0 .
+
+if it shows error:
+dir
+ren Dockerfile.txt Dockerfile
+docker build -t lab-json:1.0 .
+docker images
+
+Step 6: Create the container
+First, run:
+docker rm -f devops-api
+docker run -d --name devops-api -p 4000:3000 lab-json:1.0
+docker ps
+
+Step 9: Open Postman
+1. Open Postman.
+2. Click New → HTTP Request.
+3. You'll see a request method dropdown (GET by default), URL field and Send button.
+Our base URL is:
+http://localhost:4000/posts
+
+Step 10: Perform GET request
+GET – Retrieve data
+1. Select GET from the method dropdown.
+2. Enter:
+http://localhost:4000/posts
+3. Click Send.
+
+Expected response:
+[
+  {
+    "id": 1,
+    "title": "Welcome",
+    "body": "Seed record created when container starts",
+    "userId": 1
+  }
+]
+
+Step 11: Perform POST request
+POST – Create data
+1. Change method to POST.
+2. Keep the same URL:
+http://localhost:4000/posts
+
+
+3. Click Body.
+4. Select raw.
+5. Change the format dropdown to JSON.
+6. Paste:
+{
+  "title": "DevOps Experiment",
+  "body": "Learning REST API using Postman and Docker",
+  "userId": 2
+}
+
+
+7. Click Send.
+
+Expected response:
+{
+  "id": 2,
+  "title": "DevOps Experiment",
+  "body": "Learning REST API using Postman and Docker",
+  "userId": 2
+}
+
+Step 12: Validate your POST response
+In Postman, open the Scripts → Post-response tab and paste:
+
+pm.test("Status code is 201", function () {
+    pm.response.to.have.status(201);
+});
+
+pm.test("Response contains title", function () {
+    let jsonData = pm.response.json();
+    pm.expect(jsonData.title).to.eql("DevOps Experiment");
+});
+
+Step 13: PUT request – Update a post
+1. In Postman, change the method to PUT.
+2. Enter this URL:
+http://localhost:4000/posts/2
+
+
+3. Go to Body → raw → JSON.
+4. Enter:
+{
+  "title": "Updated DevOps Experiment",
+  "body": "Updated using PUT request in Postman",
+  "userId": 2
+}
+
+
+5. Click Send.
+Expected: 200 OK
+Expected response:
+{
+  "id": 2,
+  "title": "Updated DevOps Experiment",
+  "body": "Updated using PUT request in Postman",
+  "userId": 2
+}
+
+Validate the PUT response
+Go to Scripts → Post-response and enter:
+pm.test("Status code is 200", function () {
+    pm.response.to.have.status(200);
+});
+
+pm.test("Post title is updated", function () {
+    let data = pm.response.json();
+    pm.expect(data.title).to.eql("Updated DevOps Experiment");
+});
+
+Step 14: DELETE request – Delete a post
+1. Change the method to DELETE.
+2. Enter:
+http://localhost:4000/posts/2
+3. Click Send.
+Expected: 200 OK
+Expected response:
+{
+  "message": "Post deleted successfully"
+}
+
+Validate the DELETE response
+
+Go to Scripts → Post-response and paste:
+
+pm.test("Status code is 200", function () {
+    pm.response.to.have.status(200);
+});
+
+pm.test("Delete confirmation received", function () {
+    let data = pm.response.json();
+    pm.expect(data.message).to.eql("Post deleted successfully");
+
+});
+
+
+Step 15: Verify deletion using GET
+Change the method to GET and enter:
+http://localhost:4000/posts
+Click Send.
+
+You should now see only the original post with ID 1.
+
+
 
 
 
